@@ -12,5 +12,8 @@ services:
             - DISCORD_BOT_TOKEN=
             - KOITO_APIKEY=
             - KOITO_BASEURL=
+            - COPYPARTY_BASEURL=
+            - COPYPARTY_USERNAME=
+            - COPYPARTY_PASSWORD=
         image: catbot:latest
 ```
