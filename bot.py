@@ -76,7 +76,7 @@ async def fm(ctx: commands.Context):
         r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
         data = r.json()
 
-        album = data["title"] # bit messy to have this here instead of get_current_track(), but whatever.
+        album = data["title"] # TODO - bit messy to have this here instead of get_current_track(), but whatever.
 
         print(f"\nalbum id data\n{data}")
         listendata = f"{artist} • {album}"
@@ -108,6 +108,7 @@ async def link_track(ctx: commands.Context):
     is_playing = result.get("is_playing", False)
     title = result.get("title", "Unknown title")
     artist = result.get("artist", "Unknown Artist")
+    albumid = result.get("albumid", "")
 
     if itsover == True:
         await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)")
@@ -120,20 +121,32 @@ async def link_track(ctx: commands.Context):
     copyparty_search_url = f"{copyparty_base_url}/?srch"
     copyparty_share_url = f"{copyparty_base_url}/?share"
 
-    #print(artist)
-    #print(title)
-    #print(f"using {copyparty_search_url} to search")
-    #print(copyparty_username)
-    #print(copyparty_password)
-
     copyparty_headers = {
         'Content-Type': 'text/plain',
     }
     
-    searchdata = {
-        "q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
-        "n": 1
-    }
+
+    if albumid:
+        r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
+        data = r.json()
+        album = data["title"]
+        print(album)
+        if album == None:
+            searchdata = {
+                "q": f'name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
+                "n": 1
+            }
+        searchdata = {
+            #"q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
+            "q": f'path like "*{album}*" and name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
+            "n": 1
+        }
+    else:
+        searchdata = {
+            #"q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
+            "q": f'name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
+            "n": 1
+        }
     
     r = requests.post(copyparty_search_url, json=searchdata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
     
@@ -182,6 +195,8 @@ def get_current_track():
             artist = data["track"]["artists"][0]["name"]
             albumid = data["track"]["album_id"]
             imageurl = koito_base_url + data["track"]["image"]["large"]
+
+            # TODO - add a function to get the album name in here instead of outside of here
 
             return locals()
 
