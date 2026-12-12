@@ -81,7 +81,7 @@ async def fm(ctx: commands.Context):
         print(f"\nalbum id data\n{data}")
         listendata = f"{artist} • {album}"
         if album == None:
-            listendata = f"{artist}"
+            return
     else:
         listendata = f"{artist}"
 
@@ -122,47 +122,41 @@ async def link_track(ctx: commands.Context):
     copyparty_share_url = f"{copyparty_base_url}/?share"
 
     copyparty_headers = {
-        'Content-Type': 'text/plain',
+        'Content-Type': 'text/plain'
     }
     
-
     if albumid:
         r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
         data = r.json()
         album = data["title"]
-        print(album)
         if album == None:
-            searchdata = {
-                "q": f'name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
-                "n": 1
-            }
-        searchdata = {
-            #"q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
-            "q": f'path like "*{album}*" and name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
-            "n": 1
-        }
+            return
+        searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
     else:
-        searchdata = {
-            #"q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
-            "q": f'name like "*{title}*" and name like *.flac* and tags like "*{artist}*"', # TODO - Figure out how to search with song tags, not path and file names
-            "n": 1
-        }
+        searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+
+    searchdata = {
+        "q": searchquery,
+        "n": 1
+    }
     
     r = requests.post(copyparty_search_url, json=searchdata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
     
-    print(r.status_code)
-    print(r.text)
-    # add error checking for if copyparty fucks us over
+    if r.status_code != 200:
+        await ctx.send(f"It's over")
+        print(r.status_code)
+        print(r.text)
+        return
 
     data = r.json()
+    hits = data["hits"]
 
-    # TODO - Add check if no results are found, UNATCO - Ambient works for this
-    copyparty_path = data["hits"][0]["rp"]
-    print(copyparty_path)
+    if not hits:
+        await ctx.send(f"Copyparty returned no files: `{searchquery}`")
+        return
 
-    # URL decode, copyparty will not create a share if it is URL encoded
-    copyparty_path = f'/{unquote(copyparty_path)}'
-    print(copyparty_path)
+    copyparty_path = hits[0]["rp"]
+    copyparty_path = f'/{unquote(copyparty_path)}' # URL decode, copyparty will not create a share if it is URL encoded
 
     # Now we have to make a share in copyparty
     sharedata = {
@@ -174,8 +168,11 @@ async def link_track(ctx: commands.Context):
     }
 
     shr_r = requests.post(copyparty_share_url, json=sharedata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
-    print(shr_r.status_code) # if not 201, return and say something happened. Can be easily tested by making a share with the exact same name
-    print(shr_r.text) # Created share: (URL)
+    if shr_r.status_code != 201:
+        await ctx.send("It's over")
+        print(shr_r.status_code) # if not 201, return and say something happened. Can be easily tested by making a share with the exact same name
+        print(shr_r.text) # Created share: (URL)
+        return
 
     share_url = shr_r.text.replace("created share: ", "")
     print(share_url)
