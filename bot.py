@@ -8,6 +8,10 @@ from discord.ext import commands
 
 from pprint import pprint
 
+from urllib.parse import unquote
+import random
+import string
+
 # Settings
 discord_token = os.getenv("DISCORD_BOT_TOKEN")
 
@@ -17,6 +21,10 @@ koito_api_key = os.getenv("KOITO_APIKEY")
 KOITO_AUTH_HEADER = {
     "Authorization": f"Token {koito_api_key}"
 }
+
+copyparty_base_url = os.getenv("COPYPARTY_BASEURL")
+copyparty_username = os.getenv("COPYPARTY_USERNAME") # not sure how this works on parties not using --usernames and im not gonna test it
+copyparty_password = os.getenv("COPYPARTY_PASSWORD")
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -89,6 +97,78 @@ async def fm(ctx: commands.Context):
 async def me(ctx: commands.Context, action: str):
     await ctx.send(f"\\* <@!{ctx.author.id}> {action}")
 
+@discord.app_commands.allowed_installs(guilds=True, users=True)
+@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+@bot.hybrid_command(name="link_track", description="WIP: Link currently playing song")
+async def link_track(ctx: commands.Context):
+    print("OK lets get the data.")
+    result = get_current_track()
+
+    itsover = result.get("itsover", False)
+    is_playing = result.get("is_playing", False)
+    title = result.get("title", "Unknown title")
+    artist = result.get("artist", "Unknown Artist")
+
+    if itsover == True:
+        await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)")
+        return
+
+    if is_playing != True:
+        await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.")
+        return
+
+    copyparty_search_url = f"{copyparty_base_url}/?srch"
+    copyparty_share_url = f"{copyparty_base_url}/?share"
+
+    #print(artist)
+    #print(title)
+    #print(f"using {copyparty_search_url} to search")
+    #print(copyparty_username)
+    #print(copyparty_password)
+
+    copyparty_headers = {
+        'Content-Type': 'text/plain',
+    }
+    
+    searchdata = {
+        "q": f'path like "*{artist}*" and name like "*{title}*" and name like *.flac', # TODO - Figure out how to search with song tags, not path and file names
+        "n": 1
+    }
+    
+    r = requests.post(copyparty_search_url, json=searchdata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
+    
+    print(r.status_code)
+    print(r.text)
+    # add error checking for if copyparty fucks us over
+
+    data = r.json()
+
+    # TODO - Add check if no results are found, UNATCO - Ambient works for this
+    copyparty_path = data["hits"][0]["rp"]
+    print(copyparty_path)
+
+    # URL decode, copyparty will not create a share if it is URL encoded
+    copyparty_path = f'/{unquote(copyparty_path)}'
+    print(copyparty_path)
+
+    # Now we have to make a share in copyparty
+    sharedata = {
+        "k": f"catbot_{randomword(8)}", # Share name
+        "vp": [copyparty_path], # Path to share
+        "pw": "", # Password
+        "exp": "1440", # Expiration date in seconds
+        "perms": ["get"]
+    }
+
+    shr_r = requests.post(copyparty_share_url, json=sharedata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
+    print(shr_r.status_code) # if not 201, return and say something happened. Can be easily tested by making a share with the exact same name
+    print(shr_r.text) # Created share: (URL)
+
+    share_url = shr_r.text.replace("created share: ", "")
+    print(share_url)
+
+    await ctx.send(f"**{artist}** - [**{title}**]({share_url})")
+
 def get_current_track():
     r = requests.get(f"{koito_api_url}/now-playing", headers=KOITO_AUTH_HEADER)
     if r.status_code == 200:
@@ -111,5 +191,9 @@ def get_current_track():
         print("It's over")
         itsover = True
         return locals()
+
+def randomword(length):
+   letters = string.ascii_lowercase
+   return ''.join(random.choice(letters) for i in range(length))
 
 bot.run(discord_token)
