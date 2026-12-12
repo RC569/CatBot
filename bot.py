@@ -26,6 +26,9 @@ KOITO_AUTH_HEADER = {
 copyparty_base_url = os.getenv("COPYPARTY_BASEURL")
 copyparty_username = os.getenv("COPYPARTY_USERNAME") # not sure how this works on parties not using --usernames and im not gonna test it
 copyparty_password = os.getenv("COPYPARTY_PASSWORD")
+copyparty_headers = {
+    'Content-Type': 'text/plain'
+}
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -97,7 +100,6 @@ async def me(ctx: commands.Context, action: str):
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @bot.hybrid_command(name="link_track", description="Link the currently playing song")
 async def link_track(ctx: commands.Context):
-    print("OK lets get the data.")
     result = get_current_track()
 
     itsover = result.get("itsover", False)
@@ -116,18 +118,13 @@ async def link_track(ctx: commands.Context):
         return
 
     copyparty_search_url = f"{copyparty_base_url}/?srch"
-    copyparty_share_url = f"{copyparty_base_url}/?share"
-
-    copyparty_headers = {
-        'Content-Type': 'text/plain'
-    }
 
     searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
     if album == None:
-        print(f"artist: {artist} |  title: {title}")
+        print(f"searching artist: {artist} |  title: {title}")
         return
     else:
-        print(f"artist: {artist} | album: {album} | title: {title}")
+        print(f"searching artist: {artist} | album: {album} | title: {title}")
         searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
 
     searchdata = {
@@ -153,29 +150,17 @@ async def link_track(ctx: commands.Context):
     copyparty_path = hits[0]["rp"]
     copyparty_path = f'/{unquote(copyparty_path)}' # URL decode, copyparty will not create a share if it is URL encoded
 
-
     # Now we have to make a share in copyparty
-    # TODO - All this should probably be a seperate function.
-    expire_mins = "1440"
-    sharedata = {
-        "k": f"catbot_{randomword(8)}", # Share name
-        "vp": [copyparty_path], # Path to share
-        "pw": "", # Password
-        "exp": expire_mins, # Time until expiry
-        "perms": ["get"]
-    }
 
-    shr_r = requests.post(copyparty_share_url, json=sharedata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
-    if shr_r.status_code != 201:
-        await ctx.send("It's over")
-        print(shr_r.status_code)
-        print(shr_r.text) # Created share: (URL)
+    share_result = create_share_link(copyparty_path)
+
+    is_ok = share_result.get("is_ok", "")
+    share_url = share_result.get("share_url", "")
+    link_expiration = share_result.get("link_expiration", "")
+
+    if is_ok == False or share_url == "":
+        await ctx.send("it's over")
         return
-
-    share_url = shr_r.text.replace("created share: ", "")
-    print(share_url)
-
-    link_expiration = int(time.time()) + 1440 * 60
 
     await ctx.send(f"**{artist}** - [**{title}**]({share_url})\n-# Link expires <t:{link_expiration}:R> ")
 
@@ -200,8 +185,6 @@ def get_current_track():
                 album = data["title"]
                 albumartist = data["artists"][0]["name"]
 
-                print(f"\nalbum id data\n{data}")
-
             return locals()
 
     else:
@@ -210,6 +193,32 @@ def get_current_track():
         print("It's over")
         itsover = True
         return locals()
+
+def create_share_link(copyparty_path):
+    copyparty_share_url = f"{copyparty_base_url}/?share"
+
+    expire_mins = 1440
+    sharedata = {
+        "k": f"catbot_{randomword(8)}", # Share name
+        "vp": [copyparty_path], # Path to share
+        "pw": "", # Password
+        "exp": expire_mins, # Time until expiry
+        "perms": ["get"]
+    }
+
+    shr_r = requests.post(copyparty_share_url, json=sharedata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
+    if shr_r.status_code != 201:
+        is_ok = False
+        print(shr_r.status_code)
+        print(shr_r.text)
+        return
+
+    share_url = shr_r.text.replace("created share: ", "")
+    print(share_url)
+
+    link_expiration = int(time.time()) + expire_mins * 60
+    return locals()
+
 
 def randomword(length):
    letters = string.ascii_lowercase
