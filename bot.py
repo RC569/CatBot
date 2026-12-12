@@ -9,6 +9,7 @@ from discord.ext import commands
 from pprint import pprint
 
 from urllib.parse import unquote
+import time
 import random
 import string
 
@@ -99,7 +100,7 @@ async def me(ctx: commands.Context, action: str):
 
 @discord.app_commands.allowed_installs(guilds=True, users=True)
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@bot.hybrid_command(name="link_track", description="WIP: Link currently playing song")
+@bot.hybrid_command(name="link_track", description="Link the currently playing song")
 async def link_track(ctx: commands.Context):
     print("OK lets get the data.")
     result = get_current_track()
@@ -159,12 +160,14 @@ async def link_track(ctx: commands.Context):
     copyparty_path = hits[0]["rp"]
     copyparty_path = f'/{unquote(copyparty_path)}' # URL decode, copyparty will not create a share if it is URL encoded
 
+    expire_mins = "1440"
+
     # Now we have to make a share in copyparty
     sharedata = {
         "k": f"catbot_{randomword(8)}", # Share name
         "vp": [copyparty_path], # Path to share
         "pw": "", # Password
-        "exp": "1440", # Expiration date in seconds
+        "exp": expire_mins, # Time until expiry
         "perms": ["get"]
     }
 
@@ -178,7 +181,9 @@ async def link_track(ctx: commands.Context):
     share_url = shr_r.text.replace("created share: ", "")
     print(share_url)
 
-    await ctx.send(f"**{artist}** - [**{title}**]({share_url})")
+    link_expiration = int(time.time()) + 1440 * 60
+
+    await ctx.send(f"**{artist}** - [**{title}**]({share_url})\n-# Link expires <t:{link_expiration}:R> ")
 
 def get_current_track():
     r = requests.get(f"{koito_api_url}/now-playing", headers=KOITO_AUTH_HEADER)
