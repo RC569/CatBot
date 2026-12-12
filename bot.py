@@ -125,6 +125,7 @@ async def link_track(ctx: commands.Context):
         'Content-Type': 'text/plain'
     }
     
+    # TODO - make this be a thing for get_current_track()
     if albumid:
         r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
         data = r.json()
@@ -137,7 +138,7 @@ async def link_track(ctx: commands.Context):
 
     searchdata = {
         "q": searchquery,
-        "n": 1
+        "n": 1 # Number of results
     }
     
     r = requests.post(copyparty_search_url, json=searchdata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
@@ -170,7 +171,7 @@ async def link_track(ctx: commands.Context):
     shr_r = requests.post(copyparty_share_url, json=sharedata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
     if shr_r.status_code != 201:
         await ctx.send("It's over")
-        print(shr_r.status_code) # if not 201, return and say something happened. Can be easily tested by making a share with the exact same name
+        print(shr_r.status_code)
         print(shr_r.text) # Created share: (URL)
         return
 
