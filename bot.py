@@ -63,6 +63,7 @@ async def fm(ctx: commands.Context):
     title = result.get("title", "Unknown title")
     artist = result.get("artist", "Unknown Artist")
     albumid = result.get("albumid", "")
+    album = result.get("album", "")
     imageurl = result.get("imageurl", "")
 
     if itsover == True:
@@ -73,22 +74,16 @@ async def fm(ctx: commands.Context):
         await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.")
         return
 
-    if albumid:
-        r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
-        data = r.json()
-
-        album = data["title"] # TODO - bit messy to have this here instead of get_current_track(), but whatever.
-
-        print(f"\nalbum id data\n{data}")
-        listendata = f"{artist} • {album}"
-        if album == None:
-            return
+    listendata = f"{artist}"
+    if album == None:
+        return
     else:
-        listendata = f"{artist}"
+        listendata = f"{artist} • {album}"
 
     embed=discord.Embed(title=f"{title}")
     embed.set_thumbnail(url=imageurl)
     embed.add_field(name=listendata, value="", inline=False)
+
     await ctx.send(embed=embed)
 
 @discord.app_commands.allowed_installs(guilds=True, users=True)
@@ -110,6 +105,7 @@ async def link_track(ctx: commands.Context):
     title = result.get("title", "Unknown title")
     artist = result.get("artist", "Unknown Artist")
     albumid = result.get("albumid", "")
+    album = result.get("album", "")
 
     if itsover == True:
         await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)")
@@ -125,17 +121,14 @@ async def link_track(ctx: commands.Context):
     copyparty_headers = {
         'Content-Type': 'text/plain'
     }
-    
-    # TODO - make this be a thing for get_current_track()
-    if albumid:
-        r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
-        data = r.json()
-        album = data["title"]
-        if album == None:
-            return
-        searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+
+    searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+    if album == None:
+        print(f"artist: {artist} |  title: {title}")
+        return
     else:
-        searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+        print(f"artist: {artist} | album: {album} | title: {title}")
+        searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
 
     searchdata = {
         "q": searchquery,
@@ -160,9 +153,10 @@ async def link_track(ctx: commands.Context):
     copyparty_path = hits[0]["rp"]
     copyparty_path = f'/{unquote(copyparty_path)}' # URL decode, copyparty will not create a share if it is URL encoded
 
-    expire_mins = "1440"
 
     # Now we have to make a share in copyparty
+    # TODO - All this should probably be a seperate function.
+    expire_mins = "1440"
     sharedata = {
         "k": f"catbot_{randomword(8)}", # Share name
         "vp": [copyparty_path], # Path to share
@@ -199,7 +193,14 @@ def get_current_track():
             albumid = data["track"]["album_id"]
             imageurl = koito_base_url + data["track"]["image"]["large"]
 
-            # TODO - add a function to get the album name in here instead of outside of here
+            if albumid:
+                r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
+                data = r.json()
+
+                album = data["title"]
+                albumartist = data["artists"][0]["name"]
+
+                print(f"\nalbum id data\n{data}")
 
             return locals()
 
