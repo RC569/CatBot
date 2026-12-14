@@ -1,8 +1,8 @@
 import requests
 import json
 
-def get_current_track(koito_base_url, koito_api_url, KOITO_AUTH_HEADER):
-    r = requests.get(f"{koito_api_url}/now-playing", headers=KOITO_AUTH_HEADER)
+def get_current_track(koito_base_url, koito_api_url, KOITO_HEADERS):
+    r = requests.get(f"{koito_api_url}/now-playing", headers=KOITO_HEADERS)
     if r.status_code == 200:
         data = r.json()
         if data["currently_playing"] != True:
@@ -16,7 +16,7 @@ def get_current_track(koito_base_url, koito_api_url, KOITO_AUTH_HEADER):
             imageurl = koito_base_url + data["track"]["image"]["large"]
 
             if albumid:
-                r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
+                r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_HEADERS)
                 data = r.json()
 
                 album = data["title"]
