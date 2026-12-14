@@ -13,6 +13,8 @@ import time
 import random
 import string
 
+import koito
+
 # Settings
 discord_token = os.getenv("DISCORD_BOT_TOKEN")
 
@@ -57,7 +59,7 @@ async def meow(ctx: commands.Context, message: str):
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @bot.hybrid_command(name="fm", description="/fm for cats")
 async def fm(ctx: commands.Context):
-    result = get_current_track()
+    result = koito.get_current_track(koito_base_url, koito_api_url, KOITO_AUTH_HEADER)
 
     print(result)
 
@@ -100,7 +102,7 @@ async def me(ctx: commands.Context, action: str):
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @bot.hybrid_command(name="link_track", description="Link the currently playing song")
 async def link_track(ctx: commands.Context):
-    result = get_current_track()
+    result = koito.get_current_track(koito_base_url, koito_api_url, KOITO_AUTH_HEADER)
 
     itsover = result.get("itsover", False)
     is_playing = result.get("is_playing", False)
@@ -163,36 +165,6 @@ async def link_track(ctx: commands.Context):
         return
 
     await ctx.send(f"**{artist}** - [**{title}**]({share_url})\n-# Link expires <t:{link_expiration}:R> ")
-
-def get_current_track():
-    r = requests.get(f"{koito_api_url}/now-playing", headers=KOITO_AUTH_HEADER)
-    if r.status_code == 200:
-        data = r.json()
-        if data["currently_playing"] != True:
-            is_playing = False
-            return locals()
-        else:
-            is_playing = data["currently_playing"]
-            title = data["track"]["title"]
-            artist = data["track"]["artists"][0]["name"]
-            albumid = data["track"]["album_id"]
-            imageurl = koito_base_url + data["track"]["image"]["large"]
-
-            if albumid:
-                r = requests.get(f"{koito_api_url}/album/{albumid}", headers=KOITO_AUTH_HEADER)
-                data = r.json()
-
-                album = data["title"]
-                albumartist = data["artists"][0]["name"]
-
-            return locals()
-
-    else:
-        print(f"{koito_api_url}/now-playing")
-        print(r.status_code)
-        print("It's over")
-        itsover = True
-        return locals()
 
 def create_share_link(copyparty_path):
     copyparty_share_url = f"{copyparty_base_url}/?share"
