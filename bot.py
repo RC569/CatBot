@@ -135,13 +135,13 @@ async def link_track(ctx: commands.Context):
 
     copyparty_search_url = f"{copyparty_base_url}/?srch"
 
-    searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+    searchquery = f'tags like "*{artist}*" and tags like "*{title}*" and not name like *.opus*'
     if album == None:
         print(f"searching artist: {artist} |  title: {title}")
         return
     else:
         print(f"searching artist: {artist} | album: {album} | title: {title}")
-        searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and name like *.flac*'
+        searchquery = f'tags like "*{album}*" and tags like "*{artist}*" and tags like "*{title}*" and not name like *.opus*'
 
     searchdata = {
         "q": searchquery,
@@ -160,7 +160,7 @@ async def link_track(ctx: commands.Context):
     hits = data["hits"]
 
     if not hits:
-        await ctx.send(f"Copyparty returned no files: `{searchquery}`")
+        await ctx.send(f"Copyparty returned no files: `{searchquery}`\nYou might have to rescan the directory. If the file is .opus, then it won't be sent.")
         return
 
     copyparty_path = hits[0]["rp"]
