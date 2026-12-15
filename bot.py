@@ -14,6 +14,7 @@ import random
 import string
 
 import koito
+#import listenbrainz
 
 # Settings
 discord_token = os.getenv("DISCORD_BOT_TOKEN")
@@ -23,6 +24,14 @@ koito_api_url = koito_base_url + "/apis/web/v1"
 koito_api_key = os.getenv("KOITO_APIKEY")
 koito_headers = {
     "Authorization": f"Token {koito_api_key}"
+}
+
+listenbrainz_api_url = os.getenv("LISTENBRAINZ_APIURL")
+listenbrainz_username = os.getenv("LISTENBRAINZ_USERNAME")
+listenbrainz_dev_email = os.getenv("LISTENBRAINZ_DEVEMAIL")
+LISTENBRAINZ_HEADERS = {
+    "Accept": "application/json",
+    "User-Agent": f"discord_catbot/1.0 ( {listenbrainz_dev_email} )"
 }
 
 copyparty_base_url = os.getenv("COPYPARTY_BASEURL")
@@ -60,15 +69,18 @@ async def meow(ctx: commands.Context, message: str):
 @bot.hybrid_command(name="fm", description="/fm for cats")
 async def fm(ctx: commands.Context):
     result = koito.get_current_track(koito_base_url, koito_api_url, koito_headers)
+    #result = listenbrainz.get_current_track(listenbrainz_api_url, LISTENBRAINZ_HEADERS, listenbrainz_username)
 
     print(result)
 
     itsover = result.get("itsover", False)
     is_playing = result.get("is_playing", False)
-    title = result.get("title", "Unknown title")
-    artist = result.get("artist", "Unknown Artist")
-    albumid = result.get("albumid", "")
+
     album = result.get("album", "")
+    artist = result.get("artist", "Unknown Artist")
+    title = result.get("title", "Unknown title")
+
+    albumid = result.get("albumid", "")
     imageurl = result.get("imageurl", "")
 
     if itsover == True:
@@ -86,7 +98,8 @@ async def fm(ctx: commands.Context):
         listendata = f"{artist} • {album}"
 
     embed=discord.Embed(title=f"{title}")
-    embed.set_thumbnail(url=imageurl)
+    if imageurl:
+        embed.set_thumbnail(url=imageurl)
     embed.add_field(name=listendata, value="", inline=False)
 
     await ctx.send(embed=embed)
@@ -103,6 +116,7 @@ async def me(ctx: commands.Context, action: str):
 @bot.hybrid_command(name="link_track", description="Link the currently playing song")
 async def link_track(ctx: commands.Context):
     result = koito.get_current_track(koito_base_url, koito_api_url, koito_headers)
+    #result = listenbrainz.get_current_track(listenbrainz_api_url, LISTENBRAINZ_HEADERS, listenbrainz_username)
 
     itsover = result.get("itsover", False)
     is_playing = result.get("is_playing", False)
