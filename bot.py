@@ -84,11 +84,11 @@ async def fm(ctx: commands.Context):
     imageurl = result.get("imageurl", "")
 
     if itsover == True:
-        await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)")
+        await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)", ephemeral=True)
         return
 
     if is_playing != True:
-        await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.")
+        await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.", ephemeral=True)
         return
 
     listendata = f"{artist}"
@@ -126,11 +126,11 @@ async def link_track(ctx: commands.Context):
     album = result.get("album", "")
 
     if itsover == True:
-        await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)")
+        await ctx.send(f"[It's over.](https://i.ibb.co/v6sw4cp4/its-over.jpg)", ephemeral=True)
         return
 
     if is_playing != True:
-        await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.")
+        await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.", ephemeral=True)
         return
 
     copyparty_search_url = f"{copyparty_base_url}/?srch"
@@ -151,7 +151,7 @@ async def link_track(ctx: commands.Context):
     r = requests.post(copyparty_search_url, json=searchdata, auth=(copyparty_username, copyparty_password), headers=copyparty_headers)
     
     if r.status_code != 200:
-        await ctx.send(f"It's over")
+        await ctx.send(f"It's over", ephemeral=True)
         print(r.status_code)
         print(r.text)
         return
@@ -160,7 +160,7 @@ async def link_track(ctx: commands.Context):
     hits = data["hits"]
 
     if not hits:
-        await ctx.send(f"Copyparty returned no files: `{searchquery}`\nYou might have to rescan the directory. If the file is .opus, then it won't be sent.")
+        await ctx.send(f"Copyparty returned no files: `{searchquery}`\nYou might have to rescan the directory. If the file is .opus, then it won't be sent.", ephemeral=True)
         return
 
     copyparty_path = hits[0]["rp"]
@@ -175,7 +175,7 @@ async def link_track(ctx: commands.Context):
     link_expiration = share_result.get("link_expiration", "")
 
     if is_ok == False or share_url == "":
-        await ctx.send("it's over")
+        await ctx.send("it's over", ephemeral=True)
         return
 
     await ctx.send(f"**{artist}** - [**{title}**]({share_url})\n-# Link expires <t:{link_expiration}:R> ")
