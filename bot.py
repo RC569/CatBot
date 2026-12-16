@@ -68,6 +68,9 @@ async def meow(ctx: commands.Context, message: str):
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @bot.hybrid_command(name="fm", description="/fm for cats")
 async def fm(ctx: commands.Context):
+    if ctx.interaction:
+        await ctx.interaction.response.defer()
+
     result = koito.get_current_track(koito_base_url, koito_api_url, koito_headers)
     #result = listenbrainz.get_current_track(listenbrainz_api_url, LISTENBRAINZ_HEADERS, listenbrainz_username)
 
@@ -91,16 +94,16 @@ async def fm(ctx: commands.Context):
         await ctx.send(f"<@!{ctx.author.id}> is not listening to anything.", ephemeral=True)
         return
 
-    listendata = f"{artist}"
+    listendata = f"*{artist}*"
     if album == None:
         return
     else:
-        listendata = f"{artist} • {album}"
+        listendata = f"**{artist}** • *{album}*"
 
     embed=discord.Embed(title=f"{title}")
     if imageurl:
         embed.set_thumbnail(url=imageurl)
-    embed.add_field(name=listendata, value="", inline=False)
+    embed.add_field(name="", value=listendata, inline=False)
 
     await ctx.send(embed=embed)
 
@@ -115,6 +118,9 @@ async def me(ctx: commands.Context, action: str):
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @bot.hybrid_command(name="link_track", description="Link the currently playing song")
 async def link_track(ctx: commands.Context):
+    if ctx.interaction:
+        await ctx.interaction.response.defer()
+
     result = koito.get_current_track(koito_base_url, koito_api_url, koito_headers)
     #result = listenbrainz.get_current_track(listenbrainz_api_url, LISTENBRAINZ_HEADERS, listenbrainz_username)
 
